@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pluto AI - Tata Capital Agentic Prototype</title>
+    <style>
+        :root {
+            --primary-blue: #005eb8;
+            --accent-red: #d42e12;
+            --bg-color: #f4f7f6;
+            --chat-bg: #ffffff;
+            --user-msg-bg: #005eb8;
+            --bot-msg-bg: #ffffff;
+            --success-green: #28a745;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* SIDEBAR STYLES */
+        .sidebar {
+            width: 320px;
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.05);
+            z-index: 10;
+        }
+
+        .logo {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--primary-blue);
+            margin-bottom: 5px;
+            letter-spacing: -0.5px;
+        }
+        .logo span { color: var(--accent-red); }
+        .sub-logo { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 30px; }
+
+        /* LIVE METER */
+        .meter-container {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+        .circular-chart {
+            display: block;
+            margin: 0 auto;
+            max-width: 80%;
+            max-height: 250px;
+        }
+        .circle-bg {
+            fill: none;
+            stroke: #eee;
+            stroke-width: 3.8;
+        }
+        .circle {
+            fill: none;
+            stroke-width: 2.8;
+            stroke-linecap: round;
+            transition: stroke-dasharray 1s ease;
+        }
+        .percentage {
+            fill: var(--primary-blue);
+            font-family: sans-serif;
+            font-weight: bold;
+            font-size: 0.5em;
+            text-anchor: middle;
+        }
+        .meter-label { font-size: 13px; color: #666; margin-top: -15px; font-weight: 600; }
+
+        /* AGENT STATUS */
+        .agent-panel {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 15px;
+            border: 1px solid #eee;
+        }
+        .agent-header { font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; font-weight: 700; }
+        
+        .agent-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            font-size: 13px;
+            transition: all 0.3s;
+            padding: 8px;
+            border-radius: 6px;
+        }
+        .agent-active { background: #e3fcef; border: 1px solid #badbcc; color: #006644; font-weight: 600; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .agent-inactive { color: #aaa; }
+        
+        .status-dot { height: 8px; width: 8px; border-radius: 50%; margin-right: 10px; }
+        .dot-green { background: #28a745; box-shadow: 0 0 8px #28a745; }
+        .dot-gray { background: #ccc; }
+
+        /* MAIN CHAT AREA */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #f4f7f6;
+        }
+
+        .chat-header {
+            background: white;
+            padding: 20px 30px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+        }
+        .header-title { font-size: 18px; font-weight: 700; color: #333; display: flex; align-items: center; gap: 10px; }
+        .verified-badge { background: #e3fcef; color: #006644; font-size: 11px; padding: 4px 8px; border-radius: 10px; }
+
+        .messages-container {
+            flex: 1;
+            padding: 40px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 70%;
+            padding: 15px 20px;
+            line-height: 1.5;
+            font-size: 14px;
+            position: relative;
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .bot-msg {
+            background: white;
+            border-radius: 0 15px 15px 15px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+            color: #444;
+            align-self: flex-start;
+            border-left: 4px solid var(--primary-blue);
+        }
+        
+        .user-msg {
+            background: var(--user-msg-bg);
+            color: white;
+            border-radius: 15px 15px 0 15px;
+            align-self: flex-end;
+            box-shadow: 0 3px 10px rgba(0,94,184,0.2);
+        }
+
+        .timestamp { font-size: 10px; opacity: 0.6; margin-top: 5px; display: block; text-align: right; }
+
+        /* SANCTION LETTER CARD */
+        .sanction-card {
+            background: linear-gradient(135deg, #fff 0%, #f0f8ff 100%);
+            border: 1px solid #b8daff;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .pdf-icon { font-size: 24px; color: var(--accent-red); }
+        .download-btn {
+            background: var(--primary-blue);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-left: auto;
+        }
+
+        /* INPUT AREA */
+        .input-area {
+            background: white;
+            padding: 20px 40px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        
+        .mic-btn {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: var(--accent-red);
+            color: white;
+            border: none;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(212, 46, 18, 0.3);
+            transition: transform 0.2s;
+        }
+        .mic-btn:hover { transform: scale(1.1); }
+
+        .text-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #eee;
+            border-radius: 30px;
+            outline: none;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        .text-input:focus { border-color: var(--primary-blue); }
+
+        /* QUICK REPLIES (FOR DEMO) */
+        .quick-replies {
+            position: absolute;
+            bottom: 90px;
+            right: 40px;
+            display: flex;
+            gap: 10px;
+        }
+        .chip {
+            background: white;
+            border: 1px solid var(--primary-blue);
+            color: var(--primary-blue);
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+        .chip:hover { background: var(--primary-blue); color: white; transform: translateY(-2px); }
+
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="logo">TATA <span>CAPITAL</span></div>
+        <div class="sub-logo">Powered by Team Pluto AI</div>
+
+        <div class="meter-container">
+            <svg viewBox="0 0 36 36" class="circular-chart">
+                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                <path id="meter-fill" class="circle" stroke-dasharray="0, 100" stroke="#005eb8" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                <text x="18" y="20.35" class="percentage" id="meter-text">0%</text>
+            </svg>
+            <div class="meter-label">Approval Probability</div>
+        </div>
+
+        <div style="background:#fff; border-radius:8px; padding:15px; border-left:4px solid var(--primary-blue); margin-bottom:20px; box-shadow:0 2px 5px rgba(0,0,0,0.05);">
+            <div style="font-size:10px; color:#999; text-transform:uppercase;">Customer Profile</div>
+            <div style="font-weight:bold; color:#333; margin-top:2px;">Rajesh Kumar</div>
+            <div style="font-size:12px; color:#555; margin-top:5px;">Pre-Approved: <strong>₹ 5,00,000</strong></div>
+            <div style="font-size:12px; color:green; margin-top:5px;">✓ KYC Verified</div>
+        </div>
+
+        <div class="agent-panel">
+            <div class="agent-header">Agent Orchestration</div>
+            
+            <div class="agent-row" id="agent-master">
+                <div class="status-dot dot-gray" id="dot-master"></div>
+                <div>Master Agent</div>
+            </div>
+            
+            <div class="agent-row" id="agent-sales">
+                <div class="status-dot dot-gray" id="dot-sales"></div>
+                <div>Sales Agent (Persuasion)</div>
+            </div>
+            
+            <div class="agent-row" id="agent-verify">
+                <div class="status-dot dot-gray" id="dot-verify"></div>
+                <div>Verification Agent</div>
+            </div>
+            
+            <div class="agent-row" id="agent-underwrite">
+                <div class="status-dot dot-gray" id="dot-underwrite"></div>
+                <div>Underwriting Agent</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-area">
+        <div class="chat-header">
+            <div class="header-title">
+                Pluto AI Assistant <span class="verified-badge">Official</span>
+            </div>
+            <div style="font-size:12px; color:#666;">
+                <span>🇬🇧 English</span> | <span>🔊 Voice Enabled</span>
+            </div>
+        </div>
+
+        <div class="messages-container" id="chat-box">
+            </div>
+
+        <div class="quick-replies" id="quick-replies">
+            <div class="chip" onclick="nextStep()">Start Demo ▶</div>
+        </div>
+
+        <div class="input-area">
+            <button class="mic-btn">🎙</button>
+            <input type="text" class="text-input" placeholder="Type your financial goal..." id="user-input">
+        </div>
+    </div>
+
+    <script>
+        let step = 0;
+        const chatBox = document.getElementById('chat-box');
+        const meterFill = document.getElementById('meter-fill');
+        const meterText = document.getElementById('meter-text');
+        const quickReplies = document.getElementById('quick-replies');
+
+        // Helper to add message
+        function addMessage(text, sender, isHtml = false) {
+            const div = document.createElement('div');
+            div.className = `message ${sender === 'bot' ? 'bot-msg' : 'user-msg'}`;
+            
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            if (isHtml) {
+                div.innerHTML = text + `<span class="timestamp">${time}</span>`;
+            } else {
+                div.innerHTML = text + `<span class="timestamp">${time}</span>`;
+            }
+            
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // Helper to update agents
+        function activateAgent(agentId) {
+            // Reset all
+            ['master', 'sales', 'verify', 'underwrite'].forEach(id => {
+                document.getElementById(`agent-${id}`).classList.remove('agent-active');
+                document.getElementById(`agent-${id}`).classList.add('agent-inactive');
+                document.getElementById(`dot-${id}`).classList.remove('dot-green');
+                document.getElementById(`dot-${id}`).classList.add('dot-gray');
+            });
+
+            // Activate specific
+            document.getElementById(`agent-${agentId}`).classList.add('agent-active');
+            document.getElementById(`agent-${agentId}`).classList.remove('agent-inactive');
+            document.getElementById(`dot-${agentId}`).classList.add('dot-green');
+            document.getElementById(`dot-${agentId}`).classList.remove('dot-gray');
+        }
+
+        function updateMeter(percent) {
+            meterFill.setAttribute('stroke-dasharray', `${percent}, 100`);
+            meterText.textContent = `${percent}%`;
+            if(percent > 90) meterFill.style.stroke = "#28a745";
+        }
+
+        // Demo Flow Logic
+        function nextStep() {
+            if (step === 0) {
+                activateAgent('master');
+                addMessage("Hello Rajesh! 👋 Welcome to Tata Capital. I see you have a pre-approved Personal Loan limit of <strong>₹5,00,000</strong>. How can I assist you today?", 'bot', true);
+                updateMeter(85);
+                quickReplies.innerHTML = '<div class="chip" onclick="nextStep()">I need money for Home Renovation</div>';
+                step++;
+            } 
+            else if (step === 1) {
+                addMessage("I am looking for a loan for my Home Renovation.", 'user');
+                setTimeout(() => {
+                    activateAgent('sales');
+                    addMessage("That's a great decision! 🏠 Renovating your home is an investment, not an expense. Using a personal loan allows you to keep your savings for emergencies. <br><br>I can offer you <strong>₹3 Lakhs at 10.99%</strong>. Shall we proceed?", 'bot', true);
+                    updateMeter(88);
+                    quickReplies.innerHTML = '<div class="chip" onclick="nextStep()">Yes, Proceed with Application</div>';
+                }, 1000);
+                step++;
+            }
+            else if (step === 2) {
+                addMessage("Yes, please proceed with the application.", 'user');
+                
+                setTimeout(() => {
+                    activateAgent('verify');
+                    addMessage("<i>⟳ Master Agent: Initiating Verification Agent...</i>", 'bot', true);
+                }, 500);
+
+                setTimeout(() => {
+                    addMessage("✅ <strong>Verification Agent:</strong> <br>• KYC Checked (Aadhaar/PAN)<br>• CIBIL Score fetched: 780 (Excellent)", 'bot', true);
+                    updateMeter(95);
+                    activateAgent('underwrite');
+                    quickReplies.innerHTML = '<div class="chip" onclick="nextStep()">Generate Sanction Letter</div>';
+                }, 2000);
+                step++;
+            }
+            else if (step === 3) {
+                addMessage("Please generate my sanction letter.", 'user');
+                
+                setTimeout(() => {
+                    activateAgent('underwrite');
+                    updateMeter(100);
+                    const sanctionHTML = `
+                        <strong>Congratulations! 🎉</strong> Your loan is approved instantly based on our Underwriting rules.
+                        <div class="sanction-card">
+                            <div class="pdf-icon">📄</div>
+                            <div>
+                                <div style="font-weight:bold; color:#005eb8;">Sanction Letter.pdf</div>
+                                <div style="font-size:11px; color:#666;">Ref: PL-TATA-2025-889</div>
+                            </div>
+                            <button class="download-btn">Download ⬇</button>
+                        </div>
+                    `;
+                    addMessage(sanctionHTML, 'bot', true);
+                    quickReplies.innerHTML = '<div class="chip" style="background:#28a745; color:white; border:none;">Demo Complete ✅</div>';
+                }, 1500);
+                step++;
+            }
+        }
+    </script>
+</body>
+</html>
